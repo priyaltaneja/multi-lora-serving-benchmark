@@ -4,6 +4,11 @@ This repository contains a small benchmark for serving many LoRA adapters with o
 
 The experiment uses vLLM to serve `meta-llama/Llama-3.1-8B` with synthetic LoRA adapters. The adapters have the same shape and file format as real adapters, but their weights are random. That means the benchmark measures serving behavior only: throughput, latency, memory use, and the effect of adapter traffic patterns. It does not measure model quality.
 
+This is the companion repository for a two-part article series:
+
+- [The mechanics of LoRA: adapters, rank, and multi-tenant serving](https://www.priyaltaneja.com/mechanics-of-lora)
+- [Multi-LoRA at scale: an empirical map of vLLM's operating range](https://www.priyaltaneja.com/multi-lora-at-scale)
+
 ## What This Tests
 
 The benchmark asks a practical question:
@@ -58,7 +63,12 @@ The main lesson is still stable: multi-LoRA serving behaves like a working-set p
 
 ## Article Alignment
 
-This repository is the companion experiment for a LoRA explainer/article series. It supports the serving-side claims:
+This repository is the companion experiment for the two-part LoRA article series:
+
+- Part 1: [The mechanics of LoRA: adapters, rank, and multi-tenant serving](https://www.priyaltaneja.com/mechanics-of-lora)
+- Part 2: [Multi-LoRA at scale: an empirical map of vLLM's operating range](https://www.priyaltaneja.com/multi-lora-at-scale)
+
+It supports the serving-side claims:
 
 - LoRA adapters are small relative to a full base model.
 - Serving many adapters is not just a memory-fit question.
