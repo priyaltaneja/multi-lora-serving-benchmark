@@ -6,6 +6,34 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+
+
+NAVY = "#001233"
+BLUE = "#023e7d"
+MID_BLUE = "#0353a4"
+SKY = "#5BA8D5"
+SLATE = "#33415c"
+MUTED = "#5c677d"
+GRID = "#C8D1DD"
+PAPER = "#F0F4F8"
+HEATMAP = LinearSegmentedColormap.from_list(
+    "article_blues",
+    ["#EEF2F9", "#5BA8D5", "#0353a4", "#001845"],
+)
+
+
+def _style_axes(axis: plt.Axes) -> None:
+    axis.set_facecolor("#ffffff")
+    axis.grid(True, color=GRID, linewidth=0.8, alpha=0.55)
+    axis.set_axisbelow(True)
+    axis.tick_params(colors=SLATE)
+    axis.xaxis.label.set_color(NAVY)
+    axis.yaxis.label.set_color(NAVY)
+    axis.title.set_color(NAVY)
+    for spine in axis.spines.values():
+        spine.set_color(GRID)
+        spine.set_linewidth(0.8)
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
@@ -33,23 +61,27 @@ def plot_uniform_throughput(rows: list[dict[str, str]], out_dir: Path) -> None:
             (_int(row, "adapter_count"), _float(row, "throughput_tps"))
         )
 
-    plt.figure(figsize=(8, 5))
+    fig, axis = plt.subplots(figsize=(8, 5), facecolor="white")
+    colors = {1: SKY, 8: MID_BLUE, 32: NAVY}
     for concurrency, points in sorted(by_concurrency.items()):
         points.sort()
-        plt.plot(
+        axis.plot(
             [point[0] for point in points],
             [point[1] for point in points],
             marker="o",
+            color=colors.get(concurrency, BLUE),
+            linewidth=2.4,
             label=f"concurrency {concurrency}",
         )
-    plt.xscale("log")
-    plt.xlabel("Adapters loaded")
-    plt.ylabel("Throughput (tokens/sec)")
-    plt.title("Uniform traffic throughput")
-    plt.legend()
-    plt.tight_layout()
-    plt.savefig(out_dir / "uniform_throughput.png", dpi=180)
-    plt.close()
+    axis.set_xscale("log")
+    axis.set_xlabel("Adapters loaded")
+    axis.set_ylabel("Throughput (tokens/sec)")
+    axis.set_title("Uniform traffic throughput")
+    _style_axes(axis)
+    axis.legend(frameon=False, labelcolor=SLATE)
+    fig.tight_layout()
+    fig.savefig(out_dir / "uniform_throughput.png", dpi=180)
+    plt.close(fig)
 
 
 def plot_uniform_vs_zipf(
@@ -66,17 +98,32 @@ def plot_uniform_vs_zipf(
     }
     adapter_counts = sorted(set(uniform) & set(zipf))
 
-    plt.figure(figsize=(8, 5))
-    plt.plot(adapter_counts, [uniform[count] for count in adapter_counts], marker="o", label="uniform")
-    plt.plot(adapter_counts, [zipf[count] for count in adapter_counts], marker="o", label="skewed")
-    plt.xscale("log")
-    plt.xlabel("Adapters loaded")
-    plt.ylabel("Throughput (tokens/sec)")
-    plt.title("Traffic shape changes throughput")
-    plt.legend()
-    plt.tight_layout()
-    plt.savefig(out_dir / "uniform_vs_skewed.png", dpi=180)
-    plt.close()
+    fig, axis = plt.subplots(figsize=(8, 5), facecolor="white")
+    axis.plot(
+        adapter_counts,
+        [uniform[count] for count in adapter_counts],
+        marker="o",
+        color=MUTED,
+        linewidth=2.4,
+        label="uniform",
+    )
+    axis.plot(
+        adapter_counts,
+        [zipf[count] for count in adapter_counts],
+        marker="o",
+        color=BLUE,
+        linewidth=2.4,
+        label="skewed",
+    )
+    axis.set_xscale("log")
+    axis.set_xlabel("Adapters loaded")
+    axis.set_ylabel("Throughput (tokens/sec)")
+    axis.set_title("Traffic shape changes throughput")
+    _style_axes(axis)
+    axis.legend(frameon=False, labelcolor=SLATE)
+    fig.tight_layout()
+    fig.savefig(out_dir / "uniform_vs_skewed.png", dpi=180)
+    plt.close(fig)
 
 
 def _matrix(
@@ -98,14 +145,17 @@ def _matrix(
 
 def plot_heatmap(rows: list[dict[str, str]], value_key: str, title: str, filename: str, out_dir: Path) -> None:
     adapter_counts, max_loras_values, data = _matrix(rows, value_key)
-    fig, axis = plt.subplots(figsize=(8, 5))
-    image = axis.imshow(data, aspect="auto", cmap="viridis")
+    fig, axis = plt.subplots(figsize=(8, 5), facecolor="white")
+    image = axis.imshow(data, aspect="auto", cmap=HEATMAP)
     axis.set_xticks(range(len(max_loras_values)), labels=max_loras_values)
     axis.set_yticks(range(len(adapter_counts)), labels=adapter_counts)
     axis.set_xlabel("max_loras")
     axis.set_ylabel("Adapters loaded")
     axis.set_title(title)
-    fig.colorbar(image, ax=axis)
+    _style_axes(axis)
+    colorbar = fig.colorbar(image, ax=axis)
+    colorbar.outline.set_edgecolor(GRID)
+    colorbar.ax.tick_params(colors=SLATE)
     fig.tight_layout()
     fig.savefig(out_dir / filename, dpi=180)
     plt.close(fig)
@@ -122,14 +172,29 @@ def plot_memory(rows: list[dict[str, str]], out_dir: Path) -> None:
         by_adapter_count.setdefault(adapter_count, (gpu_delta, rss_delta))
     points = [(count, *values) for count, values in sorted(by_adapter_count.items())]
 
-    fig, axis = plt.subplots(figsize=(8, 5))
-    axis.plot([point[0] for point in points], [point[1] for point in points], marker="o", label="GPU memory")
-    axis.plot([point[0] for point in points], [point[2] for point in points], marker="o", label="process memory")
+    fig, axis = plt.subplots(figsize=(8, 5), facecolor="white")
+    axis.plot(
+        [point[0] for point in points],
+        [point[1] for point in points],
+        marker="o",
+        color=SKY,
+        linewidth=2.4,
+        label="GPU memory",
+    )
+    axis.plot(
+        [point[0] for point in points],
+        [point[2] for point in points],
+        marker="o",
+        color=NAVY,
+        linewidth=2.4,
+        label="process memory",
+    )
     axis.set_xscale("log")
     axis.set_xlabel("Adapters loaded")
     axis.set_ylabel("Memory added after adapter load (GB)")
     axis.set_title("Adapter inventory is mostly host memory")
-    axis.legend()
+    _style_axes(axis)
+    axis.legend(frameon=False, labelcolor=SLATE)
     fig.tight_layout()
     fig.savefig(out_dir / "memory_scaling.png", dpi=180)
     plt.close(fig)
