@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+adapters/
+model_cache/
+vast_instance.json
+
+# Keep the compact summary CSVs in the repo, but avoid committing raw run dumps.
+results/*
+!results/*_summary.csv
